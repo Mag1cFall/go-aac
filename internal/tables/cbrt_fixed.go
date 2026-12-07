@@ -2,7 +2,10 @@
 
 package tables
 
-import "math"
+import (
+	"math"
+	"sync"
+)
 
 // CbrtTabFixed is the fixed-point cube-root lookup the decoder's vector_pow43
 // reads, ff_cbrt_tab_fixed[LUT_SIZE] (libavcodec/cbrt_data.h:37,55
@@ -20,7 +23,7 @@ import "math"
 // bit for bit: measured 0 differing entries across all 8192 values. The D2
 // gate re-checks the whole table against the oracle CBRT dump on every run, so
 // this stays the arbiter.
-var CbrtTabFixed = computeCbrtTabFixed()
+var CbrtTabFixed = sync.OnceValue(computeCbrtTabFixed)
 
 const (
 	cbrtLUTSize = 1 << 13         // LUT_SIZE

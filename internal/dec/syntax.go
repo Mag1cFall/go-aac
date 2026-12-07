@@ -109,6 +109,7 @@ func decodeBandTypes(r *bits.Reader, sce *SCE) error {
 // exact offset chains, clipping and the unsigned 255 range check.
 func decodeScalefactors(r *bits.Reader, sce *SCE, globalGain int) error {
 	ics := &sce.ICS
+	sfTable := vlc.Scalefactor()
 	offset := [3]int{globalGain, globalGain - noiseOffset, 0}
 	noiseFlag := 1
 	for g := range ics.NumWindowGroups {
@@ -118,7 +119,7 @@ func decodeScalefactors(r *bits.Reader, sce *SCE, globalGain int) error {
 			case ZeroBT:
 				sce.SFO[idx] = 0
 			case IntensityBT, IntensityBT - 1:
-				sym, ok := vlc.Scalefactor.Decode(r)
+				sym, ok := sfTable.Decode(r)
 				if !ok {
 					return fmt.Errorf("%w: bad scalefactor code", ErrInvalidData)
 				}
@@ -130,7 +131,7 @@ func decodeScalefactors(r *bits.Reader, sce *SCE, globalGain int) error {
 					noiseFlag--
 					offset[1] += int(r.Read(noisePreBits)) - noisePre
 				} else {
-					sym, ok := vlc.Scalefactor.Decode(r)
+					sym, ok := sfTable.Decode(r)
 					if !ok {
 						return fmt.Errorf("%w: bad scalefactor code", ErrInvalidData)
 					}
@@ -139,7 +140,7 @@ func decodeScalefactors(r *bits.Reader, sce *SCE, globalGain int) error {
 				clipped := clip(offset[1], -100, 155)
 				sce.SFO[idx] = int32(clipped)
 			default:
-				sym, ok := vlc.Scalefactor.Decode(r)
+				sym, ok := sfTable.Decode(r)
 				if !ok {
 					return fmt.Errorf("%w: bad scalefactor code", ErrInvalidData)
 				}

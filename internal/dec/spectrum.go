@@ -28,6 +28,7 @@ func decodeSpectrum(r *bits.Reader, sce *SCE, pulse *Pulse) error {
 		coefs[i] = 0
 	}
 
+	spectral := vlc.Spectral()
 	coefBase := 0
 	idx := 0
 	for g := range ics.NumWindowGroups {
@@ -39,7 +40,7 @@ func decodeSpectrum(r *bits.Reader, sce *SCE, pulse *Pulse) error {
 				// Zero, noise and intensity bands carry no coefficient bits.
 				continue
 			}
-			tab := vlc.Spectral[cbtM1]
+			tab := spectral[cbtM1]
 			for group := range gLen {
 				cf := coefBase + group*128 + int(offsets[i])
 				band := coefs[cf : cf+offLen]

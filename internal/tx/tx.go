@@ -20,6 +20,7 @@ package tx
 import (
 	"math"
 	"math/bits"
+	"sync"
 )
 
 // complex32 mirrors AVComplexInt32 (libavutil/tx.h @ d09d5afc3a).
@@ -45,24 +46,30 @@ func rescale(x float64) int32 {
 // srTabs holds ff_tx_tab_8 .. ff_tx_tab_512 (int32 flavor), indexed by
 // log2(len)-3. Mirrors the SR_TABLE init loop of libavutil/tx_template.c:65-77
 // @ d09d5afc3a: len/4 rescaled cosines plus a forced trailing zero.
-var srTabs [7][]int32
+var (
+	srTabsOnce sync.Once
+	srTabs     [7][]int32
+)
 
-func init() {
-	for j := range srTabs {
-		n := 8 << j
-		tab := make([]int32, n/4+1)
-		freq := 2 * math.Pi / float64(n)
-		for i := range n / 4 {
-			tab[i] = rescale(math.Cos(float64(i) * freq))
+func initSRTabs() {
+	srTabsOnce.Do(func() {
+		for j := range srTabs {
+			n := 8 << j
+			tab := make([]int32, n/4+1)
+			freq := 2 * math.Pi / float64(n)
+			for i := range n / 4 {
+				tab[i] = rescale(math.Cos(float64(i) * freq))
+			}
+			tab[n/4] = 0
+			srTabs[j] = tab
 		}
-		tab[n/4] = 0
-		srTabs[j] = tab
-	}
+	})
 }
 
 // srTab returns the twiddle table for a split-radix FFT of length n
 // (8 <= n <= 512, power of two).
 func srTab(n int) []int32 {
+	initSRTabs()
 	return srTabs[log2(n)-3]
 }
 
@@ -146,6 +153,7 @@ func fft4(z []complex32) {
 
 // fft8 mirrors ff_tx_fft8_ns (libavutil/tx_template.c:660-677 @ d09d5afc3a).
 func fft8(z []complex32) {
+	initSRTabs()
 	cos := srTabs[0][1] // ff_tx_tab_8[1]
 
 	fft4(z)
@@ -167,6 +175,7 @@ func fft8(z []complex32) {
 
 // fft16 mirrors ff_tx_fft16_ns (libavutil/tx_template.c:679-704 @ d09d5afc3a).
 func fft16(z []complex32) {
+	initSRTabs()
 	cos := srTabs[1] // ff_tx_tab_16
 
 	fft8(z[:8])

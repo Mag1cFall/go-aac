@@ -26,7 +26,7 @@ func TestSpectralExhaustive(t *testing.T) {
 			w.Put(int(lens[j]), uint32(codes[j]))
 			w.Put(7, 0x2a) // trailing bits must be left unconsumed
 			r := bits.NewReader(w.Flush())
-			sym, ok := Spectral[cb].Decode(r)
+			sym, ok := Spectral()[cb].Decode(r)
 			if !ok {
 				t.Fatalf("cb%d code %d: not decoded", cb+1, j)
 			}
@@ -55,7 +55,7 @@ func TestScalefactorExhaustive(t *testing.T) {
 		w.Put(n, tables.ScalefactorCode[j])
 		w.Put(3, 5)
 		r := bits.NewReader(w.Flush())
-		sym, ok := Scalefactor.Decode(r)
+		sym, ok := Scalefactor().Decode(r)
 		if !ok {
 			t.Fatalf("scf code %d: not decoded", j)
 		}

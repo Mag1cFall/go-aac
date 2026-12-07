@@ -42,7 +42,7 @@ func lcgRandom(prev int32) int32 {
 // place; the port reads src (D0's raw quantized ints, with pulses already
 // applied) and writes dst (the dequantized spectrum).
 func vectorPow43(dst, src []int32) {
-	cbrt := tables.CbrtTabFixed
+	cbrt := tables.CbrtTabFixed()
 	dst = dst[:len(src)]
 	for i, x := range src {
 		if x < 0 {

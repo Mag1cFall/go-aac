@@ -21,6 +21,7 @@ type IMDCT struct {
 // n/2 between 32 and 512 (the AAC decoder needs 128 and 1024). scale is the
 // float the C caller hands av_tx_init (SCALE_TYPE is float for TX_INT32).
 func NewIMDCT(n int, scale float32) *IMDCT {
+	initSRTabs()
 	half := n / 2
 
 	// Subtransform map: fftN_ns codelet init -> ff_tx_gen_ptwo_revtab with

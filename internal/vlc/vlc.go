@@ -11,6 +11,8 @@
 package vlc
 
 import (
+	"sync"
+
 	"github.com/tphakala/go-aac/internal/bits"
 	"github.com/tphakala/go-aac/internal/tables"
 )
@@ -109,25 +111,27 @@ func (t *Table) Decode(r *bits.Reader) (sym uint32, ok bool) {
 	return e.sym, true
 }
 
-// Spectral holds the decoding tables for the 11 spectral codebooks,
-// built from the same arrays FFmpeg passes to ff_vlc_init_tables_sparse
-// (ff_aac_spectral_codes/_bits with ff_aac_codebook_vector_idx as symbols,
-// libavcodec/aac/aacdec_tab.c:751-762 @ d09d5afc3a). Symbols are the packed
-// vector descriptors documented at aactab.c:1040-1046.
-var Spectral [11]*Table
-
-// Scalefactor is the decoding table for the scalefactor codebook
-// (ff_vlc_scalefactors, aacdec_tab.c:764-771 @ d09d5afc3a); symbols are the
-// codeword indices 0..120.
-var Scalefactor *Table
-
-func init() {
+// Spectral returns the decoding tables for the 11 spectral codebooks,
+// built lazily on first use from the same arrays FFmpeg passes to
+// ff_vlc_init_tables_sparse (ff_aac_spectral_codes/_bits with
+// ff_aac_codebook_vector_idx as symbols, libavcodec/aac/aacdec_tab.c:751-762
+// @ d09d5afc3a). Symbols are the packed vector descriptors documented at
+// aactab.c:1040-1046.
+var Spectral = sync.OnceValue(func() *[11]*Table {
+	var out [11]*Table
 	for cb := range 11 {
 		codes := make([]uint32, len(tables.SpectralCodes[cb]))
 		for j, c := range tables.SpectralCodes[cb] {
 			codes[j] = uint32(c)
 		}
-		Spectral[cb] = New(tables.SpectralBits[cb], codes, tables.CodebookVectorIdx[cb])
+		out[cb] = New(tables.SpectralBits[cb], codes, tables.CodebookVectorIdx[cb])
 	}
-	Scalefactor = New(tables.ScalefactorBits[:], tables.ScalefactorCode[:], nil)
-}
+	return &out
+})
+
+// Scalefactor returns the decoding table for the scalefactor codebook
+// (ff_vlc_scalefactors, aacdec_tab.c:764-771 @ d09d5afc3a); symbols are the
+// codeword indices 0..120. Built lazily on first use.
+var Scalefactor = sync.OnceValue(func() *Table {
+	return New(tables.ScalefactorBits[:], tables.ScalefactorCode[:], nil)
+})

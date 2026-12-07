@@ -30,7 +30,7 @@ func writeCoefRow(b *strings.Builder, tag string, v []int32) {
 func goTablesDump() string {
 	var b strings.Builder
 	b.WriteString("CBRT 8192")
-	for _, v := range tables.CbrtTabFixed {
+	for _, v := range tables.CbrtTabFixed() {
 		fmt.Fprintf(&b, " %d", uint32(v))
 	}
 	b.WriteByte('\n')
